@@ -1,0 +1,99 @@
+//cai ba lo quy hoach dong
+#include <stdio.h>
+#include <malloc.h>
+#include <string.h>
+
+typedef struct {
+	char ten[30];
+	int tl, gt, pa;
+}dovat;
+
+typedef int bang[50][100];
+
+dovat *readfromfile(int *W, int *n){
+	FILE *f;
+	f = fopen("cbl.txt","r");
+	fscanf(f,"%d",W);
+	dovat *dsdv;
+	dsdv = (dovat*)malloc(sizeof(dovat));
+	int i=0;
+	while(!feof(f)){
+		fscanf(f, "%d%d %[^\n]",&dsdv[i].tl,&dsdv[i].gt,&dsdv[i].ten);
+		dsdv[i].pa=0;
+		i++;
+		dsdv = (dovat*)realloc(dsdv,sizeof(dovat)*(i+1));
+	}
+	*n = i;
+	fclose(f);
+	return dsdv;
+}
+
+void inds(dovat *dsdv, int n, int W){
+	int i, tongtl=0, tonggt=0;
+	printf("|STT|     Ten Do Vat   | T Luong  | Gia Tri | Phuong An |\n");
+	for(i=0;i<n;i++){
+		printf("|%2d |%-18s|%5d     |%5d    |%6d     |\n",i+1,dsdv[i].ten,dsdv[i].tl,dsdv[i].gt,dsdv[i].pa);
+		tongtl += dsdv[i].pa * dsdv[i].tl;
+		tonggt += dsdv[i].pa * dsdv[i].gt;
+	}
+	printf("\n");
+	printf("Trong luong cua ba lo = %-9d\n",W);
+	printf("Tong trong luong = %-9d\n",tongtl);
+	printf("Tong gia tri = %-9d\n",tonggt);
+}
+
+void tao_bang(dovat *dsdv, int n, int W, bang F, bang X){
+	int xk, yk, k, Fmax, Xmax, V;
+	for(V=0; V<=W; V++){
+		X[0][V] = V/dsdv[0].tl;
+		F[0][V] = X[0][V] * dsdv[0].gt;
+	}
+	for(k=1; k<n; k++)
+		for(V=0; V<=W; V++){
+			Fmax=0;
+			Xmax=0;
+			yk=V/dsdv[k].tl;
+			for(xk=0; xk<=yk; xk++)
+				if(F[k-1][V-xk*dsdv[k].tl]+xk*dsdv[k].gt > Fmax){
+					Fmax = F[k-1][V-xk*dsdv[k].tl]+xk*dsdv[k].gt;
+					Xmax = xk;
+				}
+				F[k][V] = Fmax;
+				X[k][V] = Xmax;
+		}	
+}
+
+void in_bang(int n, int W, bang F, bang X){
+	int V, k;
+	for(k=0; k<n; k++){
+		for(V=0; V<=W; V++)
+			printf("|%4d%2d",F[k][V],X[k][V]);
+		printf("\n");
+	}
+}
+
+void tra_bang(dovat *dsdv, int n, int W, bang X){
+	int k, V=W;
+	for(k=n-1; k>=0; k--){
+		dsdv[k].pa = X[k][V];
+		V = V-X[k][V]*dsdv[k].tl;
+	}
+}
+
+int main(){
+	int n, W;
+	bang F, X;
+	dovat *dsdv;
+	dsdv=readfromfile(&W,&n);
+	
+	tao_bang(dsdv,n,W,F,X);
+	in_bang(n,W,F,X);
+	printf("\n");
+	tra_bang(dsdv,n,W,X);
+	inds(dsdv,n,W);
+	
+	free(dsdv);
+	return 0;
+}
+
+
